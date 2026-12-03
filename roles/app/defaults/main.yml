@@ -1,0 +1,4 @@
+---
+app_dir: /opt/cloud-1
+http_port: 80
+pma_absolute_uri: "http://{{ ansible_host }}/phpmyadmin/"
