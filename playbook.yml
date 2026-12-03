@@ -1,0 +1,9 @@
+---
+- name: Deploy Cloud-1 Server
+  hosts: web
+  become: true
+  roles:
+    - common
+    - docker
+    #- firewall
+    #- app
