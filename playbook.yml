@@ -6,4 +6,4 @@
     - common
     - docker
     - firewall
-    #- app
+    - app
