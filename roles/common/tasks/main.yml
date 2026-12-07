@@ -13,3 +13,30 @@
       - ca-certificates
       - curl
     state: present
+
+- name: Vérifier si le fichier swap existe déjà
+  ansible.builtin.stat:
+    path: /swapfile
+  register: swap_file
+
+- name: Créer, protéger et activer le swap
+  when: not swap_file.stat.exists
+  block:
+    - name: Réserver l'espace disque du swap
+      ansible.builtin.command: fallocate -l {{ swap_size }} /swapfile
+
+    - name: Réserver le fichier à root
+      ansible.builtin.file:
+        path: /swapfile
+        mode: "0600"
+
+    - name: Formater le fichier en swap
+      ansible.builtin.command: mkswap /swapfile
+
+    - name: Activer le swap
+      ansible.builtin.command: swapon /swapfile
+
+- name: Activer le swap à chaque démarrage
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: "/swapfile none swap sw 0 0"
