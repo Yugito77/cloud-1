@@ -1,0 +1,46 @@
+# Fichier généré par Ansible — ne pas modifier à la main
+
+{% if tls_ready %}
+# ===== CAS 1 : certificat présent → HTTPS =====
+
+# Porte HTTP : redirige tout vers HTTPS (sauf le défi Let's Encrypt)
+server {
+    listen 80;
+    server_name {{ domain_name }};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# Porte HTTPS : le site
+server {
+    listen 443 ssl;
+    server_name {{ domain_name }};
+
+    ssl_certificate     /etc/letsencrypt/live/{{ domain_name }}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{{ domain_name }}/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    include /etc/nginx/snippets/app.conf;
+}
+
+{% else %}
+# ===== CAS 2 : pas de certificat → HTTP seul =====
+
+# Porte HTTP : le site
+server {
+    listen 80;
+    server_name _;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    include /etc/nginx/snippets/app.conf;
+}
+{% endif %}

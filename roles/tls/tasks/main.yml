@@ -1,0 +1,36 @@
+---
+- name: Vérifier si le certificat existe déjà
+  ansible.builtin.stat:
+    path: "/etc/letsencrypt/live/{{ domain_name }}/fullchain.pem"
+  register: tls_cert
+
+- name: Obtenir le certificat Let's Encrypt
+  when: not tls_cert.stat.exists
+  block:
+    - name: Arrêter Nginx s'il tourne (Certbot a besoin du port 80)
+      ansible.builtin.command: docker stop nginx
+      register: nginx_stop
+      changed_when: nginx_stop.rc == 0
+      failed_when: false
+
+    - name: Lancer Certbot dans un conteneur temporaire
+      ansible.builtin.command: >-
+        docker run --rm -p 80:80
+        -v /etc/letsencrypt:/etc/letsencrypt
+        certbot/certbot certonly --standalone
+        --non-interactive --agree-tos
+        -m {{ letsencrypt_email }}
+        -d {{ domain_name }}
+
+# - name: Renouveler le certificat chaque semaine
+#   ansible.builtin.cron:
+#     name: "Renouvellement Let's Encrypt"
+#     weekday: "1"
+#     hour: "3"
+#     minute: "17"
+#     job: >-
+#       docker run --rm
+#       -v /etc/letsencrypt:/etc/letsencrypt
+#       -v {{ app_dir }}/certbot/www:/var/www/certbot
+#       certbot/certbot renew --webroot -w /var/www/certbot --quiet
+#       && docker exec nginx nginx -s reload

@@ -1,8 +1,11 @@
-- name: Créer le dossier de l'application
+- name: Créer les dossiers de l'application
   ansible.builtin.file:
-    path: "{{ app_dir }}/nginx"
+    path: "{{ item }}"
     state: directory
     mode: "0755"
+  loop:
+    - "{{ app_dir }}/nginx/snippets"
+    - "{{ app_dir }}/certbot/www"
 
 - name: Copier le docker-compose.yml
   ansible.builtin.copy:
@@ -10,9 +13,26 @@
     dest: "{{ app_dir }}/docker-compose.yml"
     mode: "0644"
 
-- name: Copier la configuration Nginx
+- name: Copier la partie commune de la config Nginx
   ansible.builtin.copy:
-    src: nginx/default.conf
+    src: nginx/snippets/app.conf
+    dest: "{{ app_dir }}/nginx/snippets/app.conf"
+    mode: "0644"
+  notify: Restart Nginx
+
+- name: Vérifier si un certificat est disponible
+  ansible.builtin.stat:
+    path: "/etc/letsencrypt/live/{{ domain_name }}/fullchain.pem"
+  register: tls_cert
+  when: domain_name | length > 0
+
+- name: Activer le HTTPS seulement si le certificat existe
+  ansible.builtin.set_fact:
+    tls_ready: "{{ domain_name | length > 0 and tls_cert.stat.exists }}"
+
+- name: Générer la config Nginx (HTTP seul ou HTTP + HTTPS)
+  ansible.builtin.template:
+    src: default.conf.j2
     dest: "{{ app_dir }}/nginx/default.conf"
     mode: "0644"
   notify: Restart Nginx

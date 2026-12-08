@@ -6,4 +6,6 @@
     - common
     - docker
     - firewall
+    - role: tls
+      when: domain_name | length > 0
     - app
